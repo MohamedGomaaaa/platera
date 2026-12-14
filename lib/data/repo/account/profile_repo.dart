@@ -1,0 +1,84 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:viser_gold/data/services/push_notification_service.dart';
+import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:viser_gold/core/utils/method.dart';
+import 'package:viser_gold/core/utils/my_strings.dart';
+import 'package:viser_gold/core/utils/url_container.dart';
+import 'package:viser_gold/data/model/authorization/authorization_response_model.dart';
+import 'package:viser_gold/data/model/global/response_model/response_model.dart';
+import 'package:viser_gold/data/services/api_service.dart';
+import 'package:viser_gold/view/components/snack_bar/show_custom_snackbar.dart';
+
+import '../../model/profile/profile_post_model.dart';
+import '../../model/profile_complete/profile_complete_post_model.dart';
+
+class ProfileRepo {
+  ApiClient apiClient;
+
+  ProfileRepo({required this.apiClient});
+
+  Future<bool> updateProfile(ProfilePostModel model, bool isProfile, {File? image}) async {
+    try {
+      apiClient.initToken();
+
+      String url = '${UrlContainer.baseUrl}${isProfile ? UrlContainer.updateProfileEndPoint : UrlContainer.profileCompleteEndPoint}';
+
+      var request = http.MultipartRequest('POST', Uri.parse(url));
+      Map<String, String> finalMap = {
+        'firstname': model.firstname,
+        'lastname': model.lastName,
+        'address': model.address ?? '',
+        'zip': model.zip ?? '',
+        'state': model.state ?? "",
+        'city': model.city ?? '',
+      };
+
+      request.headers.addAll(<String, String>{'Authorization': 'Bearer ${apiClient.token}'});
+      if (image != null) {
+        request.files.add(http.MultipartFile('image', image.readAsBytes().asStream(), image.lengthSync(), filename: image.path.split('/').last));
+      }
+      request.fields.addAll(finalMap);
+
+      http.StreamedResponse response = await request.send();
+
+      String jsonResponse = await response.stream.bytesToString();
+      AuthorizationResponseModel authorizationResponseModel = AuthorizationResponseModel.fromJson(jsonDecode(jsonResponse));
+
+      if (authorizationResponseModel.status?.toLowerCase() == MyStrings.success.toLowerCase()) {
+        CustomSnackBar.success(successList: authorizationResponseModel.message?.success ?? [MyStrings.success]);
+        return true;
+      } else {
+        CustomSnackBar.error(errorList: authorizationResponseModel.message?.error ?? [MyStrings.requestFail.tr]);
+        return false;
+      }
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<ResponseModel> completeProfile(ProfileCompletePostModel model) async {
+    dynamic params = model.toMap();
+    String url = '${UrlContainer.baseUrl}${UrlContainer.profileCompleteEndPoint}';
+    ResponseModel responseModel = await apiClient.request(url, Method.postMethod, params, passHeader: true);
+    return responseModel;
+  }
+
+  Future<ResponseModel> loadProfileInfo() async {
+    String url = '${UrlContainer.baseUrl}${UrlContainer.getProfileEndPoint}';
+    ResponseModel responseModel = await apiClient.request(url, Method.getMethod, null, passHeader: true);
+    return responseModel;
+  }
+
+  Future<void> updateDeviceToken() async {
+    await PushNotificationService(apiClient: Get.find()).sendUserToken();
+  }
+
+  Future<ResponseModel> getCountryList() async {
+    String url = '${UrlContainer.baseUrl}${UrlContainer.countryEndPoint}';
+    ResponseModel model = await apiClient.request(url, Method.getMethod, null);
+    return model;
+  }
+}
