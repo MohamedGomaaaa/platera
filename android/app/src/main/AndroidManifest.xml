@@ -9,6 +9,8 @@
 
 
 
+
+
     <application
         android:label="Viser Gold"
         android:name="${applicationName}"
