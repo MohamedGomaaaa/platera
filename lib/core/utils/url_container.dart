@@ -1,5 +1,14 @@
 class UrlContainer {
-  static const String domainUrl = 'https://script.viserlab.com/visergold';
+
+
+
+  static const String domainUrl = 'https://platerawallet.cloud';
+
+
+  // static const String domainUrl = 'https://script.viserlab.com/visergold';
+
+
+
   static const String baseUrl = '$domainUrl/api/';
 
   static const String socialLoginEndPoint = 'social-login';
