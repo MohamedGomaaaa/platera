@@ -29,8 +29,12 @@ Future<void> main() async {
   Map<String, Map<String, String>> languages = await di_service.init();
   MyUtils().stopLandscape();
   try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     FirebaseMessaging.onBackgroundMessage(_messageHandler);
-    await PushNotificationService(apiClient: Get.find()).setupInteractedMessage();
+    await PushNotificationService(apiClient: Get.find())
+        .setupInteractedMessage();
   } catch (e) {
     printX(e);
   }
@@ -38,11 +42,27 @@ Future<void> main() async {
   HttpOverrides.global = MyHttpOverrides();
   runApp(MyApp(languages: languages));
 }
+// Future<void> main() async {
+//   WidgetsFlutterBinding.ensureInitialized();
+//   Map<String, Map<String, String>> languages = await di_service.init();
+//   MyUtils().stopLandscape();
+//   try {
+//     FirebaseMessaging.onBackgroundMessage(_messageHandler);
+//     await PushNotificationService(apiClient: Get.find()).setupInteractedMessage();
+//   } catch (e) {
+//     printX(e);
+//   }
+//
+//   HttpOverrides.global = MyHttpOverrides();
+//   runApp(MyApp(languages: languages));
+// }
 
 class MyHttpOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+    return super.createHttpClient(context)
+      ..badCertificateCallback =
+          (X509Certificate cert, String host, int port) => true;
   }
 }
 
@@ -68,7 +88,8 @@ class _MyAppState extends State<MyApp> {
         getPages: RouteHelper().routes,
         locale: localizeController.locale,
         translations: Messages(languages: widget.languages),
-        fallbackLocale: Locale(localizeController.locale.languageCode, localizeController.locale.countryCode),
+        fallbackLocale: Locale(localizeController.locale.languageCode,
+            localizeController.locale.countryCode),
       ),
     );
   }
